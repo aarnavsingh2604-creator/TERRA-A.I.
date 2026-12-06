@@ -1,0 +1,521 @@
+import React, { useState, useEffect } from "react";
+import {
+  Search, Globe2, Layers3, MapPin, Satellite,
+  Compass, Settings, Crosshair, Image as ImageIcon,
+  X, ExternalLink, Info
+} from "lucide-react";
+
+import Earth from "./components/Earth";
+import "./App.css";
+
+const descriptions = {
+  "Atacama Desert": "One of Earth's driest regions, known for extreme aridity, salt flats, high-altitude terrain and Mars-like landscapes. It is valuable for studying how life and geology respond to very dry environments.",
+  "Iceland Highlands": "A dramatic volcanic region with lava fields, glaciers and geothermal activity. Its unusual geology makes it useful for studying volcanic processes and planetary terrain.",
+  "Ladakh": "A high-altitude Himalayan region with cold deserts, rocky mountains and sparse vegetation. Its thin atmosphere and extreme terrain provide interesting comparisons for planetary environments.",
+  "Namib Desert": "An ancient coastal desert with enormous dunes, gravel plains and very low rainfall. Its extreme dryness and unique landscapes make it an important Earth analog.",
+  "Hawaii": "A volcanic island chain shaped by active and ancient volcanic processes. Its lava fields and basaltic landscapes help researchers understand volcanic terrain on other worlds."
+};
+
+const TERRA_TOPOGRAPHY_PROFILES = {
+  "Atacama Desert": {
+    elevation: "Approximately 2,400–4,000 m",
+    landform: "High-altitude desert and Andean plateau",
+    slope: "Variable; gentle basin floors with steep mountain slopes",
+    relief: "Salt flats, volcanic peaks, rocky ridges and enclosed basins",
+    analysis: "The region has strong elevation contrasts, dry drainage basins and extensive exposed rock. Volcanic and tectonic landforms dominate the surrounding Andes."
+  },
+  "Iceland Highlands": {
+    elevation: "Approximately 400–1,500 m",
+    landform: "Volcanic plateau and mountainous uplands",
+    slope: "Rolling uplands with steep volcanic and glacial slopes",
+    relief: "Lava fields, volcanic ridges, valleys and glacial landforms",
+    analysis: "The highlands contain young volcanic terrain shaped by lava flows, erosion and glaciation. Elevation changes significantly around volcanic mountains and valleys."
+  },
+  "Ladakh": {
+    elevation: "Approximately 3,000–5,500 m",
+    landform: "High-altitude mountain valleys and plateaus",
+    slope: "Steep mountain slopes with relatively gentle valley floors",
+    relief: "Himalayan ranges, deep river valleys and rocky ridgelines",
+    analysis: "The landscape is dominated by high mountain relief. The Indus and its tributaries have carved valleys between rugged mountain ranges."
+  },
+  "Namib Desert": {
+    elevation: "Approximately 0–1,000 m",
+    landform: "Coastal desert, dune fields and gravel plains",
+    slope: "Gentle desert plains with steeper dune faces",
+    relief: "Sand dunes, rocky inselbergs, dry river channels and plains",
+    analysis: "The landscape transitions from coastal lowlands to inland elevated terrain. Wind-shaped dunes and dry drainage channels are major landforms."
+  },
+  "Hawaii": {
+    elevation: "Approximately 2,000–3,000 m near the selected highland area",
+    landform: "Volcanic mountain slopes and lava terrain",
+    slope: "Moderate to steep volcanic slopes",
+    relief: "Volcanic ridges, lava fields, craters and deeply eroded valleys",
+    analysis: "The terrain is built from overlapping volcanic formations. Lava flows create broad slopes, while erosion forms valleys and rugged drainage patterns."
+  }
+};
+export default function App() {
+  const [selectedLocation, setSelectedLocation] = useState(null);
+  const [search, setSearch] = useState("");
+  const [photos, setPhotos] = useState([]);
+  const [loadingPhotos, setLoadingPhotos] = useState(false);
+  const [photoError, setPhotoError] = useState("");
+  const [mapMode, setMapMode] = useState("satellite");
+  const [showResearchSites, setShowResearchSites] = useState(true);
+
+  useEffect(() => {
+  if (!selectedLocation) {
+    setPhotos([]);
+    return;
+  }
+
+  let cancelled = false;
+
+  const locationSearches = {
+    "Iceland Highlands": [
+      { query: "Landmannalaugar Iceland", keywords: ["landmannalaugar"] },
+      { query: "Askja Iceland volcano", keywords: ["askja"] },
+      { query: "Kerlingarfjoll Iceland", keywords: ["kerlingarfjoll", "kerlingarfjöll"] },
+      { query: "Thorsmork Iceland valley", keywords: ["thorsmork", "þórsmörk"] },
+      { query: "Sprengisandur Iceland", keywords: ["sprengisandur"] }
+    ],
+
+    "Atacama Desert": [
+      { query: "Valle de la Luna Atacama", keywords: ["valle de la luna", "valle_de_la_luna"] },
+      { query: "Laguna Miscanti Atacama", keywords: ["miscanti"] },
+      { query: "Laguna Chaxa Atacama", keywords: ["chaxa"] },
+      { query: "El Tatio geysers Chile", keywords: ["el tatio", "tatio"] },
+      { query: "Salar de Atacama Chile", keywords: ["salar de atacama", "salar_de_atacama"] }
+    ],
+
+    "Ladakh": [
+      { query: "Pangong Lake Ladakh", keywords: ["pangong"] },
+      { query: "Tso Moriri Ladakh", keywords: ["tso moriri", "tso_moriri", "moriri"] },
+      { query: "Nubra Valley Ladakh", keywords: ["nubra"] },
+      { query: "Magnetic Hill Leh Ladakh", keywords: ["magnetic hill", "magnetic_hill"] },
+      { query: "Khardung La Ladakh", keywords: ["khardung"] }
+    ],
+
+    "Namib Desert": [
+      { query: "Deadvlei Namibia", keywords: ["deadvlei", "dead vlei"] },
+      { query: "Sossusvlei Namibia dunes", keywords: ["sossusvlei", "sossus vlei"] },
+      { query: "Sandwich Harbour Namibia", keywords: ["sandwich harbour", "sandwich_harbour"] },
+      { query: "Sesriem Canyon Namibia", keywords: ["sesriem"] },
+      { query: "Namib Naukluft National Park", keywords: ["naukluft"] }
+    ],
+
+    "Hawaii": [
+      { query: "Kilauea volcano Hawaii", keywords: ["kilauea", "kīlauea"] },
+      { query: "Haleakala crater Maui", keywords: ["haleakala", "haleakalā"] },
+      { query: "Mauna Loa volcano Hawaii", keywords: ["mauna loa", "mauna_loa"] },
+      { query: "Waipio Valley Hawaii", keywords: ["waipio", "waipiʻo"] },
+      { query: "Na Pali Coast Kauai", keywords: ["na pali", "napali"] }
+    ]
+  };
+
+  async function loadPhotos() {
+    setLoadingPhotos(true);
+    setPhotoError("");
+
+    const searches = locationSearches[selectedLocation.name] || [
+      {
+        query: `${selectedLocation.name} ${selectedLocation.country}`,
+        keywords: [selectedLocation.name.toLowerCase()]
+      }
+    ];
+
+    try {
+      const collected = [];
+
+      for (const search of searches) {
+        const params = new URLSearchParams({
+          action: "query",
+          generator: "search",
+          gsrsearch: search.query,
+          gsrnamespace: "6",
+          gsrlimit: "15",
+          prop: "imageinfo",
+          iiprop: "url|extmetadata",
+          iiurlwidth: "1000",
+          format: "json",
+          origin: "*"
+        });
+
+        const response = await fetch(
+          `https://commons.wikimedia.org/w/api.php?${params}`
+        );
+
+        if (!response.ok) continue;
+
+        const data = await response.json();
+        const pages = Object.values(data.query?.pages || {});
+
+        for (const page of pages) {
+          const info = page.imageinfo?.[0];
+          const imageUrl = info?.thumburl || info?.url;
+
+          if (!imageUrl) continue;
+
+          const title = page.title.replace(/^File:/i, "");
+          const normalizedTitle = title
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "");
+
+          const matchesLocation = search.keywords.some(keyword => {
+            const normalizedKeyword = keyword
+              .toLowerCase()
+              .normalize("NFD")
+              .replace(/[\u0300-\u036f]/g, "");
+
+            return normalizedTitle.includes(normalizedKeyword);
+          });
+
+          if (!matchesLocation) continue;
+
+          if (collected.some(photo => photo.url === imageUrl)) continue;
+
+          collected.push({
+            title,
+            url: imageUrl,
+            pageUrl: `https://commons.wikimedia.org/wiki/${encodeURIComponent(
+              page.title.replace(/ /g, "_")
+            )}`,
+            license:
+              info?.extmetadata?.LicenseShortName?.value || "See source"
+          });
+        }
+      }
+
+      if (!cancelled) {
+        setPhotos(collected.slice(0, 8));
+
+        if (collected.length === 0) {
+          setPhotoError(
+            "No matching landmark photographs found. Please try again later."
+          );
+        }
+      }
+    } catch (error) {
+      console.error("Photo loading error:", error);
+
+      if (!cancelled) {
+        setPhotoError(
+          "Unable to load photographs. Check your internet connection."
+        );
+      }
+    } finally {
+      if (!cancelled) setLoadingPhotos(false);
+    }
+  }
+
+  loadPhotos();
+
+  return () => {
+    cancelled = true;
+  };
+}, [selectedLocation]);
+
+  return (
+    <main className="terra-app">
+      <aside className="sidebar">
+        <div className="brand">
+          <div className="brand-icon"><Globe2 size={27} /></div>
+          <div>
+            <h1>TERRA AI</h1>
+            <span>PLANETARY INTELLIGENCE</span>
+          </div>
+        </div>
+
+        <div className="sidebar-section">
+          <span className="section-label">EXPLORATION</span>
+          <button className="nav-item active"><Globe2 size={18}/> Earth Explorer</button>
+          <button className={`nav-item ${mapMode === "satellite" ? "active" : ""}`} onClick={() => setMapMode("satellite")}><Satellite size={18}/> Satellite View</button>
+          <button className={`nav-item ${mapMode === "terrain" ? "active" : ""}`} onClick={() => setMapMode("terrain")}><Layers3 size={18}/> Terrain Layers</button>
+          <button className={`nav-item ${showResearchSites ? "active" : ""}`} onClick={() => setShowResearchSites(value => !value)}><Compass size={18}/> Research Sites <span style={{marginLeft:"auto",fontSize:"10px"}}>{showResearchSites ? "ON" : "OFF"}</span></button>
+        </div>
+
+        <div className="sidebar-section">
+          <span className="section-label">CURRENT TARGET</span>
+          <div className="analysis-card">
+            <span className="status-dot"/>
+            <div>
+              <strong>{selectedLocation?.name || "Earth"}</strong>
+              <small>{selectedLocation ? "Research target selected" : "Exploration active"}</small>
+            </div>
+          </div>
+        </div>
+
+        <div className="sidebar-bottom">
+          <Settings size={17}/>
+          <span>System settings</span>
+        </div>
+      </aside>
+
+      <section className="exploration">
+        <header className="topbar">
+          <div className="breadcrumb">
+            <span>MISSION CONTROL</span>
+            <span>/</span>
+            <strong>EARTH EXPLORER</strong>
+          </div>
+          <div className="live-status">
+            <span className="status-dot"/> SYSTEM ONLINE
+          </div>
+        </header>
+
+        <div className="search-container">
+          <Search size={19}/>
+          <input
+            value={search}
+            onChange={event => setSearch(event.target.value)}
+            placeholder="Search a research location..."
+          />
+          <span className="search-shortcut">LOCATION SEARCH</span>
+        </div>
+
+        <div className="globe-heading">
+          <span>GLOBAL TERRAIN INTELLIGENCE</span>
+          <h2>Explore Earth.</h2>
+          <p>Discover environments. Understand other worlds.</p>
+        </div>
+
+        <div className={`explorer-workspace ${selectedLocation ? "has-selection" : ""}`}>
+          <div className="globe-area">
+            <Earth
+              search={search}
+              onSelectLocation={setSelectedLocation}
+              mapMode={mapMode}
+              showResearchSites={showResearchSites}
+            />
+          </div>
+
+          <aside className={`location-panel ${selectedLocation ? "panel-open" : ""}`}>
+            {selectedLocation && (
+              <>
+                <div className="panel-heading">
+                  <div>
+                    <span className="section-label">LOCATION INTELLIGENCE</span>
+                    <h3>{selectedLocation.name}</h3>
+                    <p className="panel-country">
+                      <MapPin size={13}/> {selectedLocation.country}
+                    </p>
+                  </div>
+
+                  <button
+                    className="panel-close"
+                    onClick={() => setSelectedLocation(null)}
+                    aria-label="Close location panel"
+                    title="Close panel"
+                  >
+                    <X size={19}/>
+                  </button>
+                </div>
+
+                {mapMode === "terrain" ? (
+                  <div className="description-section">
+                    <div className="photo-heading">
+                      <Compass size={17}/>
+                      <h4>TOPOGRAPHY ANALYSIS</h4>
+                    </div>
+
+                    {(() => {
+                      const profile = TERRA_TOPOGRAPHY_PROFILES[selectedLocation.name] || {
+                        elevation: "Not available",
+                        landform: "Regional terrain profile unavailable",
+                        slope: "Requires elevation data",
+                        relief: "Requires elevation data",
+                        analysis: "A detailed topographic profile for this location has not yet been added."
+                      };
+
+                      return (
+                        <>
+                          <div className="location-details">
+                            <div>
+                              <small>ELEVATION RANGE</small>
+                              <strong>{profile.elevation}</strong>
+                            </div>
+                            <div>
+                              <small>LAND FORM</small>
+                              <strong>{profile.landform}</strong>
+                            </div>
+                            <div>
+                              <small>SLOPE CHARACTER</small>
+                              <strong>{profile.slope}</strong>
+                            </div>
+                            <div>
+                              <small>SURROUNDING RELIEF</small>
+                              <strong>{profile.relief}</strong>
+                            </div>
+                          </div>
+
+                          <div className="description-section">
+                            <div className="photo-heading">
+                              <Info size={17}/>
+                              <h4>GEOGRAPHICAL ANALYSIS</h4>
+                            </div>
+                            <p>{profile.analysis}</p>
+                          </div>
+
+                          <div className="photo-section">
+                            <div className="photo-heading">
+                              <ImageIcon size={18}/>
+                              <h4>TOPOGRAPHY PHOTOGRAPHS</h4>
+                            </div>
+
+                            {loadingPhotos && (
+                              <p className="photo-message">
+                                Loading topography photographs...
+                              </p>
+                            )}
+
+                            {photoError && (
+                              <p className="photo-message">{photoError}</p>
+                            )}
+
+                            {photos.length > 0 && (
+                              <div className="photo-grid">
+                                {photos.map((photo, index) => (
+                                  <a
+                                    key={photo.url}
+                                    href={photo.pageUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    title="View photograph source"
+                                  >
+                                    <img
+                                      src={photo.url}
+                                      alt={`${selectedLocation.name} topography ${index + 1}`}
+                                      loading="lazy"
+                                    />
+                                    <span>{photo.title}</span>
+                                    <small>
+                                      <ExternalLink size={11}/> Wikimedia Commons
+                                    </small>
+                                  </a>
+                                ))}
+                              </div>
+                            )}
+
+                            {!loadingPhotos && !photoError && photos.length === 0 && (
+                              <p className="photo-message">
+                                No topography photographs are currently available.
+                              </p>
+                            )}
+
+                            <small className="photo-credit">
+                              Location-specific photographs from Wikimedia Commons.
+                            </small>
+                          </div>
+
+                          <small className="photo-credit">
+                            Regional estimates for exploration purposes. These are not live measurements at the clicked coordinates.
+                          </small>
+                        </>
+                      );
+                    })()}
+                  </div>
+                ) : (
+                  <>
+                    <div className="panel-score">
+                  <div>
+                    <span className="section-label">TERRA AI ANALOG SCORE</span>
+                    <strong>{selectedLocation.score}<small>/100</small></strong>
+                  </div>
+                  <div className="score-track">
+                    <span style={{ width: `${selectedLocation.score}%` }}/>
+                  </div>
+                  <small className="score-note">Demonstration score · not a validated scientific assessment</small>
+                </div>
+
+                <div className="location-details">
+                  <div>
+                    <small>ENVIRONMENT</small>
+                    <strong>{selectedLocation.type}</strong>
+                  </div>
+                  <div>
+                    <small>LATITUDE</small>
+                    <strong>{selectedLocation.lat}°</strong>
+                  </div>
+                  <div>
+                    <small>LONGITUDE</small>
+                    <strong>{selectedLocation.lng}°</strong>
+                  </div>
+                </div>
+
+                <div className="description-section">
+                  <div className="photo-heading">
+                    <Info size={17}/>
+                    <h4>ABOUT THIS LOCATION</h4>
+                  </div>
+                  <p>{descriptions[selectedLocation.name] || "Explore this research location and examine its environmental characteristics."}</p>
+                </div>
+
+                <div className="photo-section">
+                  <div className="photo-heading">
+                    <ImageIcon size={18}/>
+                    <h4>LOCATION PHOTOGRAPHS</h4>
+                  </div>
+
+                  {loadingPhotos && (
+                    <p className="photo-message">Loading location photographs...</p>
+                  )}
+
+                  {photoError && (
+                    <p className="photo-message">{photoError}</p>
+                  )}
+
+                  {photos.length > 0 && (
+                    <div className="photo-grid">
+                      {photos.map((photo, index) => (
+                        <a
+                          className="photo-card"
+                          key={photo.url}
+                          href={photo.pageUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          title="View image source"
+                        >
+                          <img
+                            src={photo.url}
+                            alt={`${selectedLocation.name} photograph ${index + 1}`}
+                            loading="lazy"
+                          />
+                          <span>{photo.title}</span>
+                          <small><ExternalLink size={11}/> Wikimedia Commons</small>
+                        </a>
+                      ))}
+                    </div>
+                  )}
+
+                  <small className="photo-credit">
+                    Images from Wikimedia Commons. Image relevance and individual licenses should be checked at the source.
+                  </small>
+                </div>
+              </>
+            )}
+              </>
+            )}
+          </aside>
+        </div>
+
+        {!selectedLocation && (
+          <div className="selection-hint">
+            <Crosshair size={14}/>
+            SELECT A GLOWING LOCATION MARKER TO BEGIN EXPLORATION
+          </div>
+        )}
+
+        <div className="bottom-note">
+          <Crosshair size={13}/>
+          TERRA AI · PLANETARY EXPLORATION SYSTEM
+        </div>
+      </section>
+    </main>
+  );
+}
+
+
+
+
+
+

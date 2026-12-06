@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+﻿import React, { useState, useEffect } from "react";
 import {
   Search, Globe2, Layers3, MapPin, Satellite,
   Compass, Settings, Crosshair, Image as ImageIcon,
@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 
 import Earth from "./components/Earth";
+const CesiumEarth = React.lazy(() => import("./components/CesiumEarth"));
 import "./App.css";
 
 const descriptions = {
@@ -18,35 +19,35 @@ const descriptions = {
 
 const TERRA_TOPOGRAPHY_PROFILES = {
   "Atacama Desert": {
-    elevation: "Approximately 2,400–4,000 m",
+    elevation: "Approximately 2,400â€“4,000 m",
     landform: "High-altitude desert and Andean plateau",
     slope: "Variable; gentle basin floors with steep mountain slopes",
     relief: "Salt flats, volcanic peaks, rocky ridges and enclosed basins",
     analysis: "The region has strong elevation contrasts, dry drainage basins and extensive exposed rock. Volcanic and tectonic landforms dominate the surrounding Andes."
   },
   "Iceland Highlands": {
-    elevation: "Approximately 400–1,500 m",
+    elevation: "Approximately 400â€“1,500 m",
     landform: "Volcanic plateau and mountainous uplands",
     slope: "Rolling uplands with steep volcanic and glacial slopes",
     relief: "Lava fields, volcanic ridges, valleys and glacial landforms",
     analysis: "The highlands contain young volcanic terrain shaped by lava flows, erosion and glaciation. Elevation changes significantly around volcanic mountains and valleys."
   },
   "Ladakh": {
-    elevation: "Approximately 3,000–5,500 m",
+    elevation: "Approximately 3,000â€“5,500 m",
     landform: "High-altitude mountain valleys and plateaus",
     slope: "Steep mountain slopes with relatively gentle valley floors",
     relief: "Himalayan ranges, deep river valleys and rocky ridgelines",
     analysis: "The landscape is dominated by high mountain relief. The Indus and its tributaries have carved valleys between rugged mountain ranges."
   },
   "Namib Desert": {
-    elevation: "Approximately 0–1,000 m",
+    elevation: "Approximately 0â€“1,000 m",
     landform: "Coastal desert, dune fields and gravel plains",
     slope: "Gentle desert plains with steeper dune faces",
     relief: "Sand dunes, rocky inselbergs, dry river channels and plains",
     analysis: "The landscape transitions from coastal lowlands to inland elevated terrain. Wind-shaped dunes and dry drainage channels are major landforms."
   },
   "Hawaii": {
-    elevation: "Approximately 2,000–3,000 m near the selected highland area",
+    elevation: "Approximately 2,000â€“3,000 m near the selected highland area",
     landform: "Volcanic mountain slopes and lava terrain",
     slope: "Moderate to steep volcanic slopes",
     relief: "Volcanic ridges, lava fields, craters and deeply eroded valleys",
@@ -61,6 +62,7 @@ export default function App() {
   const [photoError, setPhotoError] = useState("");
   const [mapMode, setMapMode] = useState("satellite");
   const [showResearchSites, setShowResearchSites] = useState(true);
+  const [mapRenderer, setMapRenderer] = useState("maplibre");
 
   useEffect(() => {
   if (!selectedLocation) {
@@ -74,8 +76,8 @@ export default function App() {
     "Iceland Highlands": [
       { query: "Landmannalaugar Iceland", keywords: ["landmannalaugar"] },
       { query: "Askja Iceland volcano", keywords: ["askja"] },
-      { query: "Kerlingarfjoll Iceland", keywords: ["kerlingarfjoll", "kerlingarfjöll"] },
-      { query: "Thorsmork Iceland valley", keywords: ["thorsmork", "þórsmörk"] },
+      { query: "Kerlingarfjoll Iceland", keywords: ["kerlingarfjoll", "kerlingarfjÃ¶ll"] },
+      { query: "Thorsmork Iceland valley", keywords: ["thorsmork", "Ã¾Ã³rsmÃ¶rk"] },
       { query: "Sprengisandur Iceland", keywords: ["sprengisandur"] }
     ],
 
@@ -104,10 +106,10 @@ export default function App() {
     ],
 
     "Hawaii": [
-      { query: "Kilauea volcano Hawaii", keywords: ["kilauea", "kīlauea"] },
-      { query: "Haleakala crater Maui", keywords: ["haleakala", "haleakalā"] },
+      { query: "Kilauea volcano Hawaii", keywords: ["kilauea", "kÄ«lauea"] },
+      { query: "Haleakala crater Maui", keywords: ["haleakala", "haleakalÄ"] },
       { query: "Mauna Loa volcano Hawaii", keywords: ["mauna loa", "mauna_loa"] },
-      { query: "Waipio Valley Hawaii", keywords: ["waipio", "waipiʻo"] },
+      { query: "Waipio Valley Hawaii", keywords: ["waipio", "waipiÊ»o"] },
       { query: "Na Pali Coast Kauai", keywords: ["na pali", "napali"] }
     ]
   };
@@ -222,6 +224,8 @@ export default function App() {
         <div className="sidebar-section">
           <span className="section-label">EXPLORATION</span>
           <button className="nav-item active"><Globe2 size={18}/> Earth Explorer</button>
+          <button className={`nav-item ${mapRenderer === "maplibre" ? "active" : ""}`} onClick={() => setMapRenderer("maplibre")}>MapLibre Map</button>
+          <button className={`nav-item ${mapRenderer === "cesium" ? "active" : ""}`} onClick={() => setMapRenderer("cesium")}>Cesium 3D Globe</button>
           <button className={`nav-item ${mapMode === "satellite" ? "active" : ""}`} onClick={() => setMapMode("satellite")}><Satellite size={18}/> Satellite View</button>
           <button className={`nav-item ${mapMode === "terrain" ? "active" : ""}`} onClick={() => setMapMode("terrain")}><Layers3 size={18}/> Terrain Layers</button>
           <button className={`nav-item ${showResearchSites ? "active" : ""}`} onClick={() => setShowResearchSites(value => !value)}><Compass size={18}/> Research Sites <span style={{marginLeft:"auto",fontSize:"10px"}}>{showResearchSites ? "ON" : "OFF"}</span></button>
@@ -417,7 +421,7 @@ export default function App() {
                   <div className="score-track">
                     <span style={{ width: `${selectedLocation.score}%` }}/>
                   </div>
-                  <small className="score-note">Demonstration score · not a validated scientific assessment</small>
+                  <small className="score-note">Demonstration score Â· not a validated scientific assessment</small>
                 </div>
 
                 <div className="location-details">
@@ -427,11 +431,11 @@ export default function App() {
                   </div>
                   <div>
                     <small>LATITUDE</small>
-                    <strong>{selectedLocation.lat}°</strong>
+                    <strong>{selectedLocation.lat}Â°</strong>
                   </div>
                   <div>
                     <small>LONGITUDE</small>
-                    <strong>{selectedLocation.lng}°</strong>
+                    <strong>{selectedLocation.lng}Â°</strong>
                   </div>
                 </div>
 
@@ -500,12 +504,13 @@ export default function App() {
 
         <div className="bottom-note">
           <Crosshair size={13}/>
-          TERRA AI · PLANETARY EXPLORATION SYSTEM
+          TERRA AI Â· PLANETARY EXPLORATION SYSTEM
         </div>
       </section>
     </main>
   );
 }
+
 
 
 
