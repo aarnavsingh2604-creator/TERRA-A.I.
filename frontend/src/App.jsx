@@ -278,12 +278,22 @@ export default function App() {
 
         <div className={`explorer-workspace ${selectedLocation ? "has-selection" : ""}`}>
           <div className="globe-area">
-            <Earth
-              search={search}
-              onSelectLocation={setSelectedLocation}
-              mapMode={mapMode}
-              showResearchSites={showResearchSites}
-            />
+            {mapRenderer === "maplibre" ? (
+              <Earth
+                search={search}
+                onSelectLocation={setSelectedLocation}
+                mapMode={mapMode}
+                showResearchSites={showResearchSites}
+              />
+            ) : (
+              <React.Suspense fallback={<div className="cesium-loading">Loading Cesium 3D Globe...</div>}>
+                <CesiumEarth
+                  search={search}
+                  onSelectLocation={setSelectedLocation}
+                  showResearchSites={showResearchSites}
+                />
+              </React.Suspense>
+            )}
           </div>
 
           <aside className={`location-panel ${selectedLocation ? "panel-open" : ""}`}>

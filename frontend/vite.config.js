@@ -1,4 +1,4 @@
-﻿import react from "@vitejs/plugin-react";
+import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { viteStaticCopy } from "vite-plugin-static-copy";
 
@@ -9,19 +9,23 @@ export default defineConfig({
       targets: [
         {
           src: "node_modules/cesium/Build/Cesium/Workers/**/*",
-          dest: "cesium/Workers"
+          dest: "cesium/Workers",
+          rename: { stripBase: 5 }
         },
         {
           src: "node_modules/cesium/Build/Cesium/ThirdParty/**/*",
-          dest: "cesium/ThirdParty"
+          dest: "cesium/ThirdParty",
+          rename: { stripBase: 5 }
         },
         {
           src: "node_modules/cesium/Build/Cesium/Assets/**/*",
-          dest: "cesium/Assets"
+          dest: "cesium/Assets",
+          rename: { stripBase: 5 }
         },
         {
           src: "node_modules/cesium/Build/Cesium/Widgets/**/*",
-          dest: "cesium/Widgets"
+          dest: "cesium/Widgets",
+          rename: { stripBase: 5 }
         }
       ]
     })
