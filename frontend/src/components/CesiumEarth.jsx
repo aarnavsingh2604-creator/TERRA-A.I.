@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import * as Cesium from "cesium";
 import "cesium/Build/Cesium/Widgets/widgets.css";
 
@@ -50,8 +50,8 @@ export default function CesiumEarth({
 
       viewer.imageryLayers.addImageryProvider(
         new Cesium.UrlTemplateImageryProvider({
-          url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-          credit: "© OpenStreetMap contributors",
+          url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+          credit: "Source: Esri, World Imagery",
           maximumLevel: 19
         })
       );
@@ -61,7 +61,24 @@ export default function CesiumEarth({
       viewer.scene.globe.baseColor = Cesium.Color.fromCssColorString("#101b2b");
       viewer.scene.backgroundColor = Cesium.Color.fromCssColorString("#050b16");
 
-      viewer.scene.screenSpaceCameraController.enableCollisionDetection = true;
+      const controls = viewer.scene.screenSpaceCameraController;
+
+      controls.enableRotate = true;
+      controls.enableTranslate = true;
+      controls.enableZoom = true;
+      controls.enableTilt = true;
+      controls.enableLook = true;
+      controls.enableCollisionDetection = false;
+
+      // Allow free globe rotation in both directions.
+      controls.rotateEventTypes = [
+        Cesium.CameraEventType.LEFT_DRAG
+      ];
+
+      controls.tiltEventTypes = [
+        Cesium.CameraEventType.RIGHT_DRAG,
+        Cesium.CameraEventType.MIDDLE_DRAG
+      ];
 
       viewer.camera.setView({
         destination: Cesium.Cartesian3.fromDegrees(15, 20, 22000000),
