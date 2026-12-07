@@ -17,6 +17,148 @@ const descriptions = {
   "Hawaii": "A volcanic island chain shaped by active and ancient volcanic processes. Its lava fields and basaltic landscapes help researchers understand volcanic terrain on other worlds."
 };
 
+const PLANETARY_ANALOGS = {
+  "Atacama Desert": {
+    mars: {
+      name: "Atacama Desert → Mars",
+      match: "Strong environmental analog",
+      description:
+        "The Atacama is one of Earth's most extreme deserts. Its hyper-arid conditions, salt-rich soils and exposed minerals make it valuable for testing Mars exploration instruments and studying the limits of life.",
+      similarities: [
+        "Extreme aridity",
+        "Salt-rich soils",
+        "Exposed minerals",
+        "Harsh environmental conditions"
+      ],
+      imageQuery: "NASA Mars Perseverance rover landscape"
+    },
+    moon: {
+      name: "Atacama Desert → Moon",
+      match: "Limited terrain analog",
+      description:
+        "The Atacama is not geologically equivalent to the Moon. However, its barren and extremely dry terrain provides a useful environment for testing field equipment, navigation and exploration operations.",
+      similarities: [
+        "Dry exposed terrain",
+        "Sparse vegetation",
+        "Harsh field conditions",
+        "Equipment testing"
+      ],
+      imageQuery: "NASA Apollo lunar surface Moon"
+    }
+  },
+  "Namib Desert": {
+    mars: {
+      name: "Namib Desert → Mars",
+      match: "Terrain analog",
+      description:
+        "The Namib's extensive dune fields and wind-shaped surfaces provide useful comparisons with aeolian landforms observed on Mars.",
+      similarities: ["Sand dunes", "Wind-shaped surfaces", "Desert terrain"],
+      imageQuery: "NASA Mars sand dunes"
+    }
+  },
+  "Iceland Highlands": {
+    mars: {
+      name: "Iceland Highlands → Mars",
+      match: "Volcanic terrain analog",
+      description:
+        "Iceland's basaltic lava fields, volcanic landscapes and cold-climate landforms offer useful comparisons for interpreting Martian geology.",
+      similarities: ["Basaltic lava", "Volcanic landforms", "Cold-climate processes"],
+      imageQuery: "NASA Mars volcanic landscape"
+    }
+  },
+  "Hawaii": {
+    mars: {
+      name: "Hawaii → Mars",
+      match: "Volcanic terrain analog",
+      description:
+        "Hawaiian volcanic landscapes help researchers understand basaltic lava flows and volcanic processes relevant to Martian geology.",
+      similarities: ["Basaltic rocks", "Lava flows", "Volcanic landforms"],
+      imageQuery: "NASA Mars Olympus Mons volcanic landscape"
+    },
+    moon: {
+      name: "Hawaii → Moon",
+      match: "Volcanic terrain analog",
+      description:
+        "Hawaiian basaltic lava flows provide terrestrial comparisons for studying volcanic materials and some geological processes relevant to lunar basaltic regions.",
+      similarities: ["Basaltic rocks", "Lava flows", "Volcanic materials"],
+      imageQuery: "NASA Apollo Moon lunar basalt"
+    }
+  }
+};
+
+function PlanetaryImage({ query, alt }) {
+  const [imageUrl, setImageUrl] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadImage() {
+      setLoading(true);
+      setImageUrl("");
+
+      try {
+        const response = await fetch(
+          `https://images-api.nasa.gov/search?q=${encodeURIComponent(query)}&media_type=image&page_size=5`
+        );
+
+        if (!response.ok) throw new Error("NASA image request failed");
+
+        const data = await response.json();
+        const items = data.collection?.items || [];
+        const image = items.find(item =>
+          item.links?.some(link => link.rel === "preview")
+        );
+
+        const url = image?.links?.find(
+          link => link.rel === "preview"
+        )?.href;
+
+        if (!cancelled) setImageUrl(url || "");
+      } catch {
+        if (!cancelled) setImageUrl("");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    loadImage();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [query]);
+
+  return (
+    <div style={{
+      height: "155px",
+      background: "#111c2b",
+      borderRadius: "10px",
+      overflow: "hidden",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center"
+    }}>
+      {imageUrl ? (
+        <img
+          src={imageUrl}
+          alt={alt}
+          loading="lazy"
+          style={{
+            width: "100%",
+            height: "100%",
+            objectFit: "cover"
+          }}
+        />
+      ) : (
+        <span style={{ color: "#9caec2", fontSize: "12px" }}>
+          {loading ? "Loading NASA imagery..." : "NASA image unavailable"}
+        </span>
+      )}
+    </div>
+  );
+}
+
 const TERRA_TOPOGRAPHY_PROFILES = {
   "Atacama Desert": {
     elevation: "Approximately 2,400â€“4,000 m",
@@ -581,6 +723,146 @@ export default function App() {
                     <h4>ABOUT THIS LOCATION</h4>
                   </div>
                   <p>{descriptions[selectedLocation.name] || "Explore this research location and examine its environmental characteristics."}</p>
+                </div>
+
+                {/* PLANETARY ANALOG EXPLORER */}
+                <div className="description-section" style={{
+                  marginTop: "18px",
+                  padding: "14px",
+                  border: "1px solid rgba(45,212,191,0.35)",
+                  borderRadius: "12px",
+                  background: "rgba(13,148,136,0.06)"
+                }}>
+                  <div className="photo-heading">
+                    <Globe2 size={18}/>
+                    <h4>PLANETARY ANALOG DISCOVERY</h4>
+                  </div>
+
+                  <p style={{fontSize:"12px", color:"#94a3b8"}}>
+                    Discover geological and environmental similarities
+                    between Earth, Mars and the Moon.
+                  </p>
+
+                  {(() => {
+                    const analogs = PLANETARY_ANALOGS[selectedLocation.name];
+
+                    if (!analogs) {
+                      return (
+                        <p className="photo-message">
+                          Curated planetary analog information for this
+                          location is coming soon.
+                        </p>
+                      );
+                    }
+
+                    return (
+                      <div style={{
+                        display:"grid",
+                        gap:"16px",
+                        marginTop:"14px"
+                      }}>
+                        {Object.entries(analogs).map(([planet, analog]) => (
+                          <div key={planet} style={{
+                            background:"rgba(15,23,42,0.75)",
+                            border:"1px solid rgba(148,163,184,0.2)",
+                            borderRadius:"11px",
+                            padding:"11px"
+                          }}>
+                            <strong style={{
+                              color:planet === "mars" ? "#fb9875" : "#d5d9e2",
+                              fontSize:"13px"
+                            }}>
+                              {planet === "mars" ? "🔴 MARS ANALOG" : "🌕 MOON ANALOG"}
+                            </strong>
+
+                            <p style={{
+                              color:"#5eead4",
+                              fontSize:"10px",
+                              margin:"7px 0"
+                            }}>
+                              {analog.match}
+                            </p>
+
+                            <PlanetaryImage
+                              query={analog.imageQuery}
+                              alt={`${planet} planetary landscape`}
+                            />
+
+                            <h4 style={{
+                              color:"#e2e8f0",
+                              fontSize:"13px",
+                              marginTop:"12px"
+                            }}>
+                              {analog.name}
+                            </h4>
+
+                            <p style={{
+                              color:"#bdcbdc",
+                              fontSize:"11px",
+                              lineHeight:"1.7"
+                            }}>
+                              {analog.description}
+                            </p>
+
+                            <strong style={{
+                              color:"#5eead4",
+                              fontSize:"10px"
+                            }}>
+                              KEY SIMILARITIES
+                            </strong>
+
+                            <div style={{
+                              display:"flex",
+                              flexWrap:"wrap",
+                              gap:"6px",
+                              marginTop:"8px"
+                            }}>
+                              {analog.similarities.map((item,index) => (
+                                <span key={index} style={{
+                                  background:"rgba(20,184,166,0.12)",
+                                  border:"1px solid rgba(45,212,191,0.2)",
+                                  color:"#99f6e4",
+                                  borderRadius:"20px",
+                                  padding:"5px 8px",
+                                  fontSize:"9px"
+                                }}>
+                                  {item}
+                                </span>
+                              ))}
+                            </div>
+
+                            <a
+                              href={planet === "mars"
+                                ? "https://science.nasa.gov/mars/"
+                                : "https://science.nasa.gov/moon/"}
+                              target="_blank"
+                              rel="noreferrer"
+                              style={{
+                                display:"inline-block",
+                                marginTop:"12px",
+                                fontSize:"10px",
+                                color:"#5eead4",
+                                textDecoration:"none"
+                              }}
+                            >
+                              Explore NASA research ↗
+                            </a>
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })()}
+
+                  <p style={{
+                    fontSize:"9px",
+                    color:"#94a3b8",
+                    marginTop:"12px",
+                    lineHeight:"1.5"
+                  }}>
+                    Scientific note: Planetary analogs represent selected
+                    environmental or geological similarities, not exact
+                    planetary equivalents.
+                  </p>
                 </div>
 
                 <div className="photo-section">
