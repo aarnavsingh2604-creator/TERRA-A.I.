@@ -13,6 +13,7 @@ const locations = [
 export default function Earth({
   onSelectLocation,
   search = "",
+  selectedLocation = null,
   mapMode = "satellite",
   showResearchSites = true
 }) {
@@ -152,6 +153,44 @@ export default function Earth({
           "hillshade-illumination-direction": 315
         }
       });
+
+      // Free global 3D building data from OpenFreeMap / OpenStreetMap.
+      map.addSource("terra-3d-buildings", {
+        type: "vector",
+        url: "https://tiles.openfreemap.org/planet"
+      });
+
+      map.addLayer({
+        id: "terra-3d-buildings-layer",
+        type: "fill-extrusion",
+        source: "terra-3d-buildings",
+        "source-layer": "building",
+        minzoom: 13,
+        paint: {
+          "fill-extrusion-color": "#aebdca",
+          "fill-extrusion-height": [
+            "max",
+            3,
+            [
+              "coalesce",
+              ["to-number", ["get", "render_height"]],
+              ["to-number", ["get", "height"]],
+              ["*", ["to-number", ["get", "building:levels"], 2], 3]
+            ]
+          ],
+          "fill-extrusion-base": [
+            "coalesce",
+            ["to-number", ["get", "render_min_height"]],
+            ["to-number", ["get", "min_height"]],
+            0
+          ],
+          "fill-extrusion-opacity": 0.88,
+          "fill-extrusion-vertical-gradient": true
+        }
+      }, "roads-layer");
+
+      console.log("TERRA AI: Global 3D building layer enabled.");
+
 const initialSatellite = mapModeRef.current === "satellite";
 
       map.setProjection({
@@ -276,28 +315,33 @@ const initialSatellite = mapModeRef.current === "satellite";
     });
   }, [showResearchSites]);
 
+  // Navigate to the location selected from global search or a marker.
   useEffect(() => {
-    if (!mapRef.current || !search.trim()) return;
+    const map = mapRef.current;
+    if (!map || !selectedLocation) return;
 
-    const match = locations.find(location =>
-      `${location.name} ${location.country} ${location.type}`
-        .toLowerCase()
-        .includes(search.trim().toLowerCase())
-    );
+    const latitude = Number(selectedLocation.lat);
+    const longitude = Number(selectedLocation.lng);
 
-    if (match) {
-      mapRef.current.flyTo({
-        center: [match.lng, match.lat],
-        zoom: 13,
-        pitch: 40,
-        speed: 1.2,
-        essential: true
-      });
+    if (
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude) ||
+      latitude < -90 ||
+      latitude > 90 ||
+      longitude < -180 ||
+      longitude > 180
+    ) return;
 
-      setActiveLocation(match);
-      callback.current?.(match);
-    }
-  }, [search]);
+    map.flyTo({
+      center: [longitude, latitude],
+      zoom: 13,
+      pitch: 40,
+      speed: 1.2,
+      essential: true
+    });
+
+    setActiveLocation(selectedLocation);
+  }, [selectedLocation]);
 
   return (
     <div className="earth-container">

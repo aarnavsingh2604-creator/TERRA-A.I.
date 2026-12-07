@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Search, Globe2, Layers3, MapPin, Satellite,
   Compass, Settings, Crosshair, Image as ImageIcon,
@@ -63,6 +63,87 @@ export default function App() {
   const [mapMode, setMapMode] = useState("satellite");
   const [showResearchSites, setShowResearchSites] = useState(true);
   const [mapRenderer, setMapRenderer] = useState("maplibre");
+  const [locationSuggestions, setLocationSuggestions] = useState([]);
+  const [geocodeLoading, setGeocodeLoading] = useState(false);
+  const [geocodeError, setGeocodeError] = useState("");
+
+  // Global location search using OpenStreetMap Nominatim.
+  useEffect(() => {
+    const query = search.trim();
+
+    setLocationSuggestions([]);
+    setGeocodeError("");
+
+    if (query.length < 3) {
+      setGeocodeLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+
+    const timer = setTimeout(async () => {
+      setGeocodeLoading(true);
+
+      try {
+        const url = new URL("https://nominatim.openstreetmap.org/search");
+        url.searchParams.set("format", "jsonv2");
+        url.searchParams.set("addressdetails", "1");
+        url.searchParams.set("limit", "6");
+        url.searchParams.set("q", query);
+
+        const response = await fetch(url.toString(), {
+          signal: controller.signal,
+          headers: {
+            "Accept": "application/json"
+          }
+        });
+
+        if (!response.ok) {
+          throw new Error("Location search is temporarily unavailable.");
+        }
+
+        const results = await response.json();
+
+        const normalized = results
+          .map((item) => ({
+            name: item.name || item.display_name?.split(",")[0] || "Unknown location",
+            country: item.address?.country || "Country unavailable",
+            lat: Number(item.lat),
+            lng: Number(item.lon),
+            type: "Global location",
+            score: null,
+            displayName: item.display_name || item.name || "Location"
+          }))
+          .filter((item) =>
+            Number.isFinite(item.lat) &&
+            Number.isFinite(item.lng) &&
+            item.lat >= -90 &&
+            item.lat <= 90 &&
+            item.lng >= -180 &&
+            item.lng <= 180
+          );
+
+        setLocationSuggestions(normalized);
+
+        if (normalized.length === 0) {
+          setGeocodeError("No matching locations found. Try another search.");
+        }
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          setGeocodeError("Could not search locations. Please try again.");
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setGeocodeLoading(false);
+        }
+      }
+    }, 600);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [search]);
 
   useEffect(() => {
   if (!selectedLocation) {
@@ -264,10 +345,53 @@ export default function App() {
           <Search size={19}/>
           <input
             value={search}
-            onChange={event => setSearch(event.target.value)}
-            placeholder="Search a research location..."
+            onChange={event => {
+              setSearch(event.target.value);
+              setSelectedLocation(null);
+            }}
+            placeholder="Search any place on Earth..."
+            autoComplete="off"
+            aria-label="Search any location"
           />
-          <span className="search-shortcut">LOCATION SEARCH</span>
+          <span className="search-shortcut">
+            {geocodeLoading ? "SEARCHING..." : "GLOBAL SEARCH"}
+          </span>
+
+          {search.trim().length >= 3 &&
+            (geocodeLoading || locationSuggestions.length > 0 || geocodeError) && (
+              <div className="location-search-results">
+                {geocodeLoading && (
+                  <div className="location-search-message">
+                    Searching locations around the world...
+                  </div>
+                )}
+
+                {locationSuggestions.map((location, index) => (
+                  <button
+                    type="button"
+                    className="location-search-result"
+                    key={`${location.name}-${location.lat}-${location.lng}-${index}`}
+                    onClick={() => {
+                      setSelectedLocation(location);
+                      setLocationSuggestions([]);
+                      setGeocodeError("");
+                    }}
+                  >
+                    <MapPin size={16}/>
+                    <span>
+                      <strong>{location.name}</strong>
+                      <small>{location.displayName}</small>
+                    </span>
+                  </button>
+                ))}
+
+                {geocodeError && (
+                  <div className="location-search-message">
+                    {geocodeError}
+                  </div>
+                )}
+              </div>
+            )}
         </div>
 
         <div className="globe-heading">
@@ -282,6 +406,7 @@ export default function App() {
               <Earth
                 search={search}
                 onSelectLocation={setSelectedLocation}
+                selectedLocation={selectedLocation}
                 mapMode={mapMode}
                 showResearchSites={showResearchSites}
               />
@@ -291,6 +416,7 @@ export default function App() {
                   search={search}
                   onSelectLocation={setSelectedLocation}
                   showResearchSites={showResearchSites}
+                  selectedLocation={selectedLocation}
                 />
               </React.Suspense>
             )}
@@ -426,10 +552,10 @@ export default function App() {
                     <div className="panel-score">
                   <div>
                     <span className="section-label">TERRA AI ANALOG SCORE</span>
-                    <strong>{selectedLocation.score}<small>/100</small></strong>
+                    {selectedLocation.score != null ? ( <strong>{selectedLocation.score}<small>/100</small></strong> ) : ( <strong>Not assessed</strong> )}
                   </div>
                   <div className="score-track">
-                    <span style={{ width: `${selectedLocation.score}%` }}/>
+                    <span style={{ width: `${selectedLocation.score ?? 0}%` }}/>
                   </div>
                   <small className="score-note">Demonstration score Â· not a validated scientific assessment</small>
                 </div>
