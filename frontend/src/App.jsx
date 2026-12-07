@@ -43,10 +43,43 @@ const PLANETARY_ANALOGS = {
         "Harsh field conditions",
         "Equipment testing"
       ],
+      
       imageQuery: "NASA Apollo lunar surface Moon"
     }
   },
+
+  "Ladakh": {
+    mars: {
+      name: "Ladakh to Mars",
+      match: "High-altitude cold desert analog",
+      description:
+        "Ladakh's high-altitude cold desert, rocky terrain, low humidity and sparse vegetation provide useful terrestrial comparisons for studying Martian surface environments. Its extreme conditions also make it valuable for testing exploration equipment. It is not an exact replica of Mars.",
+      similarities: [
+        "Cold desert environment",
+        "Rocky and barren terrain",
+        "Low humidity",
+        "Sparse vegetation",
+        "High-altitude field testing"
+      ],
+      imageQuery: "NASA Mars rocky barren landscape Perseverance rover"
+    },
+    moon: {
+      name: "Ladakh to Moon",
+      match: "Limited terrain and operations analog",
+      description:
+        "Ladakh's barren mountain terrain and remote high-altitude environment provide useful comparisons for field exploration, navigation and equipment testing. Its atmosphere, gravity and geological history are very different from the Moon.",
+      similarities: [
+        "Barren rocky terrain",
+        "Sparse vegetation",
+        "Remote exploration conditions",
+        "Field equipment testing"
+      ],
+      imageQuery: "NASA Apollo lunar surface rocky Moon landscape"
+    }
+  },
+
   "Namib Desert": {
+
     mars: {
       name: "Namib Desert → Mars",
       match: "Terrain analog",
